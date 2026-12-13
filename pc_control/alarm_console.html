@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pandora STM32 智能倾斜闹钟 - 电脑远程控制台</title>
+<style>
+  :root {
+    --bg: #f5f5f7; --card: #ffffff; --border: rgba(0,0,0,0.06); --text: #1d1d1f;
+    --muted: #6e6e73; --cyan: #0071e3; --green: #34c759; --orange: #ff9500;
+    --red: #ff3b30; --yellow: #ff9f0a;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 28px 20px 44px; }
+  .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 18px; }
+  .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: rgba(255,255,255,0.86); backdrop-filter: saturate(180%) blur(20px); border: 1px solid var(--border); border-radius: 20px; padding: 18px 24px; box-shadow: 0 4px 24px rgba(0,0,0,0.04); }
+  .title { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+  .subtitle { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 22px 24px; box-shadow: 0 4px 24px rgba(0,0,0,0.04); }
+  .card h3 { margin: 0 0 14px; font-size: 16px; font-weight: 600; letter-spacing: -0.015em; color: var(--text); border-bottom: 1px solid rgba(0,0,0,0.06); padding-bottom: 10px; }
+  .clock { font-size: 42px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--text); }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  button { background: #f2f2f7; color: var(--text); border: none; padding: 9px 15px; border-radius: 980px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.16s ease; }
+  button:hover { background: #e5e5ea; }
+  button:active { transform: scale(0.97); }
+  button.primary { background: #0071e3; color: #fff; }
+  button.primary:hover { background: #0077ed; }
+  button.warn { background: rgba(255,149,0,0.14); color: #b25a00; }
+  button.warn:hover { background: rgba(255,149,0,0.22); }
+  button.danger { background: rgba(255,59,48,0.12); color: #d92d20; }
+  button.danger:hover { background: rgba(255,59,48,0.2); }
+  button.active { background: #0071e3; color: #fff; box-shadow: 0 2px 8px rgba(0,113,227,0.28); }
+  input, select { background: #f2f2f7; color: var(--text); border: 1px solid transparent; border-radius: 11px; padding: 8px 12px; font-size: 14px; outline: none; transition: 0.16s; }
+  input:focus, select:focus { background: #fff; border-color: #0071e3; box-shadow: 0 0 0 3px rgba(0,113,227,0.16); }
+  .badge { display: inline-block; padding: 5px 12px; border-radius: 980px; font-size: 12px; font-weight: 500; }
+  .badge.ok { background: rgba(52,199,89,0.14); color: #1f8b3d; }
+  .badge.off { background: rgba(0,0,0,0.05); color: var(--muted); }
+  .badge.ring { background: rgba(255,59,48,0.14); color: #d92d20; animation: pulse 0.8s infinite alternate; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: 0.55; } }
+  .imu-box { display: flex; align-items: center; gap: 18px; }
+  .bubble-pad { width: 96px; height: 96px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.1); position: relative; background: #f5f5f7; flex-shrink: 0; box-shadow: inset 0 2px 6px rgba(0,0,0,0.04); }
+  .bubble-dot { width: 16px; height: 16px; border-radius: 50%; background: #0071e3; position: absolute; left: 40px; top: 40px; transition: 0.08s; box-shadow: 0 2px 8px rgba(0,113,227,0.45); }
+  pre { background: #f5f5f7; border: 1px solid rgba(0,0,0,0.05); border-radius: 14px; padding: 14px; height: 150px; overflow: auto; font-size: 12px; color: #3a3a3c; margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <div class="title">Pandora STM32L475 智能倾斜闹钟 · 电脑远程控制台</div>
+      <div class="subtitle">通过 ST-LINK 虚拟串口（115200 bps）直连控制 · 需使用 Edge / Chrome 浏览器</div>
+    </div>
+    <div class="row" style="margin:0;">
+      <span id="connBadge" class="badge off">未连接</span>
+      <button id="btnConnect" class="primary">连接开发板串口</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>实时时间与状态</h3>
+      <div id="clockStr" class="clock">--:--:--</div>
+      <div id="dateStr" class="meta">等待板卡上报数据...</div>
+      <div class="row" style="margin-top:14px;">
+        <span id="stateBadge" class="badge off">待机</span>
+        <span id="imuBadge" class="badge off">IMU --</span>
+        <span id="tempBadge" class="badge off">温度 --</span>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button onclick="syncPcTime()">一键同步电脑时间</button>
+        <button onclick="sendCmd('STATUS')">刷新状态</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>闹钟设定与测试</h3>
+      <div class="row">
+        <label>时间:</label>
+        <input id="alarmTime" type="time" value="08:30" />
+        <select id="alarmEn">
+          <option value="1">开启 (ON)</option>
+          <option value="0">关闭 (OFF)</option>
+        </select>
+        <button class="primary" onclick="applyAlarm()">应用闹钟</button>
+      </div>
+      <div class="row">
+        <label>倾斜步数:</label>
+        <select id="tiltSteps" onchange="sendCmd('STEPS ' + this.value)">
+          <option value="1">1 步</option>
+          <option value="2">2 步</option>
+          <option value="3" selected>3 步</option>
+          <option value="4">4 步</option>
+        </select>
+        <label>测试键关闭:</label>
+        <select id="btnDismiss" onchange="sendCmd('BTNDISMISS ' + this.value)">
+          <option value="1" selected>允许 (WK_UP)</option>
+          <option value="0">禁止(强制倾斜)</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button class="warn" onclick="sendCmd('TEST')">立即测试响铃</button>
+        <button class="danger" onclick="sendCmd('STOP')">远程停止闹钟</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>振动电机 / 舵机 & 蜂鸣器调节</h3>
+      <div class="meta">振动/舵机档位 (PA0/PA1 + PD12)：</div>
+      <div class="row" id="vibBtns">
+        <button onclick="setVib(0)">关</button>
+        <button onclick="setVib(1)">弱</button>
+        <button onclick="setVib(2)">中</button>
+        <button onclick="setVib(3)">强</button>
+      </div>
+      <div class="meta" style="margin-top:12px;">蜂鸣器模式 (PB2)：</div>
+      <div class="row" id="beepBtns">
+        <button onclick="setBeep(0)">静音</button>
+        <button onclick="setBeep(1)">轻柔</button>
+        <button onclick="setBeep(2)">标准</button>
+        <button onclick="setBeep(3)">急促</button>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <label>蜂鸣器硬件类型:</label>
+        <select id="beepType" onchange="sendCmd('BEEPTYPE ' + this.value)">
+          <option value="0">有源 (DC电平)</option>
+          <option value="1">无源 (2.7kHz)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>ICM-20608 实时姿态监测</h3>
+      <div class="imu-box">
+        <div class="bubble-pad"><div id="bubbleDot" class="bubble-dot"></div></div>
+        <div>
+          <div id="rollText" class="meta">Roll (左右): --°</div>
+          <div id="pitchText" class="meta">Pitch (前后): --°</div>
+          <div id="challengeText" class="meta" style="color:var(--yellow);">指引: 无</div>
+          <div class="row"><button onclick="sendCmd('CAL')">水平归零校准</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>串口通信日志</h3>
+    <pre id="logBox"></pre>
+  </div>
+</div>
+
+<script>
+let port = null, writer = null, reader = null, keepReading = false;
+const dirNames = ['向左倾斜 ←', '向右倾斜 →', '向前倾斜 ↑', '向后倾斜 ↓'];
+const stateNames = ['待机时钟', '设置菜单', '闹钟响铃中!', '已关闭提示'];
+
+function log(s) {
+  const el = document.getElementById('logBox');
+  el.textContent = (el.textContent + s + '\n').slice(-4000);
+  el.scrollTop = el.scrollHeight;
+}
+
+document.getElementById('btnConnect').onclick = async () => {
+  if (!('serial' in navigator)) {
+    alert('当前浏览器不支持 WebSerial，请用新版 Chrome 或 Edge，或使用同目录的 Start_AlarmRemote.bat！');
+    return;
+  }
+  if (port) {
+    keepReading = false;
+    try { await reader?.cancel(); } catch {}
+    try { await port.close(); } catch {}
+    port = null; writer = null;
+    document.getElementById('btnConnect').textContent = '连接开发板串口';
+    document.getElementById('connBadge').textContent = '未连接';
+    document.getElementById('connBadge').className = 'badge off';
+    return;
+  }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+    writer = port.writable.getWriter();
+    document.getElementById('btnConnect').textContent = '断开连接';
+    document.getElementById('connBadge').textContent = '已连接 115200';
+    document.getElementById('connBadge').className = 'badge ok';
+    keepReading = true;
+    readLoop();
+    await sendCmd('PING');
+    await syncPcTime();
+  } catch (e) {
+    log('连接失败: ' + e.message);
+    port = null;
+  }
+};
+
+async function sendCmd(cmd) {
+  if (!writer) { log('未连接串口: ' + cmd); return; }
+  const data = new TextEncoder().encode(cmd + '\n');
+  await writer.write(data);
+  log('> ' + cmd);
+}
+
+async function syncPcTime() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  const cmd = `TIME ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  await sendCmd(cmd);
+}
+
+function applyAlarm() {
+  const t = document.getElementById('alarmTime').value || '08:30';
+  const en = document.getElementById('alarmEn').value;
+  sendCmd(`ALARM ${t} ${en}`);
+}
+
+function setVib(v) { sendCmd('VIB ' + v); }
+function setBeep(b) { sendCmd('BEEP ' + b); }
+
+function updateUi(j) {
+  if (j.time) {
+    const parts = j.time.split(' ');
+    document.getElementById('dateStr').textContent = '日期: ' + (parts[0] || '') + '  |  闹钟: ' + j.alarm + (j.alm_en ? ' (开)' : ' (关)');
+    document.getElementById('clockStr').textContent = parts[1] || '--:--:--';
+  }
+  if (typeof j.state === 'number') {
+    const sb = document.getElementById('stateBadge');
+    sb.textContent = stateNames[j.state] || '未知';
+    sb.className = (j.state === 2) ? 'badge ring' : 'badge ok';
+    const ct = document.getElementById('challengeText');
+    ct.textContent = (j.state === 2) ? `随机指引 (${j.step}/${j.total}): ${dirNames[j.dir] || ''}` : '指引: 待机中';
+  }
+  if (typeof j.imu === 'number') {
+    const ib = document.getElementById('imuBadge');
+    ib.textContent = j.imu ? 'IMU 在线' : 'IMU 离线';
+    ib.className = j.imu ? 'badge ok' : 'badge off';
+    document.getElementById('tempBadge').textContent = `芯片温度 ${j.temp}°C`;
+    document.getElementById('rollText').textContent = `Roll (左右): ${j.roll}°`;
+    document.getElementById('pitchText').textContent = `Pitch (前后): ${j.pitch}°`;
+    const r = Math.max(-35, Math.min(35, parseFloat(j.roll) || 0));
+    const p = Math.max(-35, Math.min(35, parseFloat(j.pitch) || 0));
+    const dot = document.getElementById('bubbleDot');
+    dot.style.left = (40 + r) + 'px';
+    dot.style.top = (40 + p) + 'px';
+  }
+  if (typeof j.vib === 'number') {
+    [...document.getElementById('vibBtns').children].forEach((b, i) => b.className = (i === j.vib) ? 'active' : '');
+  }
+  if (typeof j.beep === 'number') {
+    [...document.getElementById('beepBtns').children].forEach((b, i) => b.className = (i === j.beep) ? 'active' : '');
+  }
+}
+
+async function readLoop() {
+  const dec = new TextDecoder();
+  let buf = '';
+  while (port && port.readable && keepReading) {
+    reader = port.readable.getReader();
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, idx).trim();
+          buf = buf.slice(idx + 1);
+          if (!line) continue;
+          if (line.startsWith('{')) {
+            try {
+              const j = JSON.parse(line);
+              if (j.time) updateUi(j);
+              else log('< ' + line);
+            } catch { log('< ' + line); }
+          } else {
+            log('< ' + line);
+          }
+        }
+      }
+    } catch (e) {
+      log('读取中断: ' + e.message);
+    } finally {
+      reader.releaseLock();
+    }
+  }
+}
+</script>
+</body>
+</html>

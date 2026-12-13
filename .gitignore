@@ -1,0 +1,15 @@
+# Build outputs
+build/
+*/build/
+**/*.o
+**/*.d
+**/*.su
+**/*.lst
+
+# IDE / OS junk
+.vscode/
+.settings/
+Thumbs.db
+.DS_Store
+*.log
+*.tmp
