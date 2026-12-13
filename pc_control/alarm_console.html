@@ -121,13 +121,6 @@
         <button onclick="setBeep(2)">标准</button>
         <button onclick="setBeep(3)">急促</button>
       </div>
-      <div class="row" style="margin-top:12px;">
-        <label>蜂鸣器硬件类型:</label>
-        <select id="beepType" onchange="sendCmd('BEEPTYPE ' + this.value)">
-          <option value="0">有源 (DC电平)</option>
-          <option value="1">无源 (2.7kHz)</option>
-        </select>
-      </div>
     </div>
 
     <div class="card">

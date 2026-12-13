@@ -53,7 +53,7 @@ void PcRemote_FormatStatusJson(char *out, size_t max_len)
         "{\"time\":\"%04u-%02u-%02u %02u:%02u:%02u\",\"active_alm\":%u,"
         "\"alarm\":\"%02u:%02u\",\"alm_en\":%u,\"rmode\":%u,\"wmask\":%u,\"idays\":%u,"
         "\"alarms\":[[%u,%u,%u,%u,%u,%u],[%u,%u,%u,%u,%u,%u],[%u,%u,%u,%u,%u,%u],[%u,%u,%u,%u,%u,%u]],"
-        "\"vib\":%u,\"beep\":%u,\"btype\":%u,\"steps\":%u,\"btn_en\":%u,"
+        "\"vib\":%u,\"beep\":%u,\"steps\":%u,\"btn_en\":%u,"
         "\"cd_st\":%u,\"cd_rem\":%lu,\"cd_set\":%lu,\"sw_st\":%u,\"sw_ms\":%lu,"
         "\"state\":%u,\"step\":%u,\"total\":%u,\"dir\":%u,"
         "\"roll\":%d.%d,\"pitch\":%d.%d,\"temp\":%d.%d,\"imu\":%u,\"lse\":%u,"
@@ -64,7 +64,7 @@ void PcRemote_FormatStatusJson(char *out, size_t max_len)
         cfg->alarms[1].hour, cfg->alarms[1].min, cfg->alarms[1].enabled, cfg->alarms[1].repeat_mode, cfg->alarms[1].weekday_mask, cfg->alarms[1].interval_days,
         cfg->alarms[2].hour, cfg->alarms[2].min, cfg->alarms[2].enabled, cfg->alarms[2].repeat_mode, cfg->alarms[2].weekday_mask, cfg->alarms[2].interval_days,
         cfg->alarms[3].hour, cfg->alarms[3].min, cfg->alarms[3].enabled, cfg->alarms[3].repeat_mode, cfg->alarms[3].weekday_mask, cfg->alarms[3].interval_days,
-        cfg->vib_level, cfg->beep_mode, cfg->beep_type, cfg->tilt_steps, cfg->btn_dismiss_en,
+        cfg->vib_level, cfg->beep_mode, cfg->tilt_steps, cfg->btn_dismiss_en,
         (unsigned)AlarmApp_GetCdState(), (unsigned long)AlarmApp_GetCdRemSec(), (unsigned long)AlarmApp_GetCdSetSec(),
         (unsigned)AlarmApp_GetSwState(), (unsigned long)AlarmApp_GetSwElapsedMs(),
         (unsigned)AlarmApp_GetState(), (unsigned)AlarmApp_GetChallengeStep(),
@@ -262,12 +262,6 @@ void PcRemote_ExecuteLine(char *line, uint32_t now_ms)
             send_reply("{\"ok\":true,\"msg\":\"BEEP_SET\"}\r\n");
             PcRemote_SendStatus();
         }
-    } else if (strncmp(line, "BEEPTYPE ", 9) == 0) {
-        int t = atoi(line + 9);
-        cfg.beep_type = t ? 1U : 0U;
-        AlarmApp_ApplyConfig(&cfg, true);
-        send_reply("{\"ok\":true,\"msg\":\"BEEPTYPE_SET\"}\r\n");
-        PcRemote_SendStatus();
     } else if (strncmp(line, "STEPS ", 6) == 0) {
         int s = atoi(line + 6);
         if (s >= 1 && s <= 4) {

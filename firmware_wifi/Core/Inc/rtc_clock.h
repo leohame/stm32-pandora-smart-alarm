@@ -37,7 +37,6 @@ typedef struct {
     uint8_t  active_alarm;   /* 0..ALARM_MAX_COUNT-1 (for quick UI edit) */
     uint8_t  vib_level;      /* 0..3 */
     uint8_t  beep_mode;      /* 0..3 */
-    uint8_t  beep_type;      /* 0=Active, 1=Passive */
     uint8_t  tilt_steps;     /* 1..4 */
     uint8_t  btn_dismiss_en; /* 1=allow WK_UP dismiss in test */
 } AlarmConfig_t;

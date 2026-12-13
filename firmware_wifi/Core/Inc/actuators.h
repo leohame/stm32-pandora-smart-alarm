@@ -18,14 +18,9 @@ typedef enum {
     BEEP_URGENT = 3
 } BeepMode_t;
 
-typedef enum {
-    BEEPTYPE_ACTIVE = 0,  /* DC HIGH/LOW on PB2 */
-    BEEPTYPE_PASSIVE = 1  /* 2.7 kHz LPTIM1 PWM on PB2 */
-} BeepType_t;
-
 void Actuators_Init(void);
-void Actuators_SetAlarmActive(bool active, VibLevel_t vib, BeepMode_t beep, BeepType_t btype);
-void Actuators_TriggerPreview(VibLevel_t vib, BeepMode_t beep, BeepType_t btype, uint32_t duration_ms);
+void Actuators_SetAlarmActive(bool active, VibLevel_t vib, BeepMode_t beep);
+void Actuators_TriggerPreview(VibLevel_t vib, BeepMode_t beep, uint32_t duration_ms);
 void Actuators_StopAll(void);
 void Actuators_Update(uint32_t now_ms);
 

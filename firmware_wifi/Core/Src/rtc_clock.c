@@ -149,7 +149,6 @@ void Config_Load(AlarmConfig_t *cfg)
         cfg->active_alarm = 0U;
         cfg->vib_level = 2U;       /* MID */
         cfg->beep_mode = 2U;       /* STD */
-        cfg->beep_type = 0U;       /* ACTIVE */
         cfg->tilt_steps = 3U;      /* 3 random directions */
         cfg->btn_dismiss_en = 1U;  /* Test button dismiss enabled */
         Config_Save(cfg);
@@ -160,14 +159,12 @@ void Config_Load(AlarmConfig_t *cfg)
     uint32_t r2 = HAL_RTCEx_BKUPRead(&hrtc, RTC_BKP_DR2);
     cfg->vib_level      = (uint8_t)(r1 & 0xFFU);
     cfg->beep_mode      = (uint8_t)((r1 >> 8) & 0xFFU);
-    cfg->beep_type      = (uint8_t)((r1 >> 16) & 0xFFU);
     cfg->tilt_steps     = (uint8_t)((r1 >> 24) & 0xFFU);
     cfg->btn_dismiss_en = (uint8_t)(r2 & 0xFFU) ? 1U : 0U;
     cfg->active_alarm   = (uint8_t)((r2 >> 8) & 0xFFU);
 
     if (cfg->vib_level > 3U) cfg->vib_level = 2U;
     if (cfg->beep_mode > 3U) cfg->beep_mode = 2U;
-    if (cfg->beep_type > 1U) cfg->beep_type = 0U;
     if (cfg->tilt_steps < 1U || cfg->tilt_steps > 4U) cfg->tilt_steps = 3U;
     if (cfg->active_alarm >= ALARM_MAX_COUNT) cfg->active_alarm = 0U;
 
@@ -195,7 +192,6 @@ void Config_Save(const AlarmConfig_t *cfg)
 {
     uint32_t r1 = ((uint32_t)cfg->vib_level)
                 | ((uint32_t)cfg->beep_mode << 8)
-                | ((uint32_t)cfg->beep_type << 16)
                 | ((uint32_t)cfg->tilt_steps << 24);
     uint32_t r2 = ((uint32_t)(cfg->btn_dismiss_en ? 1U : 0U))
                 | ((uint32_t)cfg->active_alarm << 8);

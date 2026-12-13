@@ -260,8 +260,8 @@ static void draw_home_static(uint32_t now_ms)
     LCD_DrawRect(124, 172, 108, 44, COL_BORDER);
     snprintf(buf, sizeof(buf), "BP:%s", beep_str(cfg.beep_mode));
     LCD_DrawString(132, 178, buf, COL_YELLOW, COL_CARD, 1);
-    snprintf(buf, sizeof(buf), "%s S:%u", cfg.beep_type ? "TON" : "ACT", cfg.tilt_steps);
-    LCD_DrawString(132, 196, buf, COL_GRAY, COL_CARD, 1);
+    snprintf(buf, sizeof(buf), "倾斜:%u次", cfg.tilt_steps);
+    LCD_DrawTextUtf8(132, 196, buf, COL_GRAY, COL_CARD, 16);
 
     /* Footer */
     LCD_DrawTextUtf8Centered(220, "K1+K2:设置 K0+K1:计时", COL_GRAY, COL_NAVY, 16);
@@ -342,7 +342,7 @@ typedef enum {
     SET_ALM_SEL, SET_ALM_EN, SET_ALM_HOUR, SET_ALM_MIN, SET_RMODE,
     SET_WD_MON, SET_WD_TUE, SET_WD_WED, SET_WD_THU, SET_WD_FRI, SET_WD_SAT, SET_WD_SUN,
     SET_IDAYS,
-    SET_VIB, SET_BEEP, SET_BTYPE, SET_STEPS, SET_BTN_EN
+    SET_VIB, SET_BEEP, SET_STEPS, SET_BTN_EN
 } SetItemId_t;
 
 static uint8_t get_set_items(SetItemId_t *items)
@@ -360,7 +360,7 @@ static uint8_t get_set_items(SetItemId_t *items)
     } else if (as->repeat_mode == ALM_MODE_INTERVAL) {
         items[n++] = SET_IDAYS;
     }
-    items[n++] = SET_VIB; items[n++] = SET_BEEP; items[n++] = SET_BTYPE;
+    items[n++] = SET_VIB; items[n++] = SET_BEEP;
     items[n++] = SET_STEPS; items[n++] = SET_BTN_EN;
     return n;
 }
@@ -425,7 +425,6 @@ static void draw_settings_screen(void)
                 case SET_IDAYS:    snprintf(label, sizeof(label), "%c间隔天数", pfx); snprintf(val, sizeof(val), "每%u天", as->interval_days); break;
                 case SET_VIB:      snprintf(label, sizeof(label), "%c震动档位", pfx); snprintf(val, sizeof(val), "%s", vn[cfg.vib_level & 3U]); break;
                 case SET_BEEP:     snprintf(label, sizeof(label), "%c蜂鸣模式", pfx); snprintf(val, sizeof(val), "%s", bn[cfg.beep_mode & 3U]); break;
-                case SET_BTYPE:    snprintf(label, sizeof(label), "%c蜂鸣类型", pfx); snprintf(val, sizeof(val), "%s", cfg.beep_type ? "无源音调" : "有源"); break;
                 case SET_STEPS:    snprintf(label, sizeof(label), "%c倾斜次数", pfx); snprintf(val, sizeof(val), "%u次", cfg.tilt_steps); break;
                 case SET_BTN_EN:   snprintf(label, sizeof(label), "%c按键关闭", pfx); snprintf(val, sizeof(val), "%s", cfg.btn_dismiss_en ? "允许" : "禁止"); break;
                 default:           label[0] = '\0'; val[0] = '\0'; break;
@@ -629,7 +628,7 @@ void AlarmApp_TriggerAlarm(bool is_test)
     ring_is_countdown = false;
     generate_challenge();
     app_state = APP_STATE_RINGING;
-    Actuators_SetAlarmActive(true, (VibLevel_t)cfg.vib_level, (BeepMode_t)cfg.beep_mode, (BeepType_t)cfg.beep_type);
+    Actuators_SetAlarmActive(true, (VibLevel_t)cfg.vib_level, (BeepMode_t)cfg.beep_mode);
     ui_full_dirty = true;
 }
 
@@ -734,15 +733,11 @@ static void modify_setting(int8_t delta)
                 break;
             case SET_VIB:
                 cfg.vib_level = (uint8_t)((cfg.vib_level + 4 + delta) % 4);
-                Actuators_TriggerPreview((VibLevel_t)cfg.vib_level, BEEP_OFF, (BeepType_t)cfg.beep_type, 350U);
+                Actuators_TriggerPreview((VibLevel_t)cfg.vib_level, BEEP_OFF, 350U);
                 break;
             case SET_BEEP:
                 cfg.beep_mode = (uint8_t)((cfg.beep_mode + 4 + delta) % 4);
-                Actuators_TriggerPreview(VIB_OFF, (BeepMode_t)cfg.beep_mode, (BeepType_t)cfg.beep_type, 450U);
-                break;
-            case SET_BTYPE:
-                cfg.beep_type ^= 1U;
-                Actuators_TriggerPreview(VIB_OFF, BEEP_URGENT, (BeepType_t)cfg.beep_type, 250U);
+                Actuators_TriggerPreview(VIB_OFF, (BeepMode_t)cfg.beep_mode, 450U);
                 break;
             case SET_STEPS:
                 cfg.tilt_steps = (uint8_t)(((cfg.tilt_steps - 1 + 4 + delta) % 4) + 1);
@@ -808,7 +803,7 @@ void AlarmApp_Tick(uint32_t now_ms)
                 ring_is_countdown = true;
                 generate_challenge();
                 app_state = APP_STATE_RINGING;
-                Actuators_SetAlarmActive(true, (VibLevel_t)cfg.vib_level, (BeepMode_t)cfg.beep_mode, (BeepType_t)cfg.beep_type);
+                Actuators_SetAlarmActive(true, (VibLevel_t)cfg.vib_level, (BeepMode_t)cfg.beep_mode);
                 ui_full_dirty = true;
             }
         } else {
@@ -872,12 +867,12 @@ void AlarmApp_Tick(uint32_t now_ms)
             } else if (ev_k1 == BTN_EV_SHORT) {
                 cfg.vib_level = (uint8_t)((cfg.vib_level + 1U) % 4U);
                 Config_Save(&cfg);
-                Actuators_TriggerPreview((VibLevel_t)cfg.vib_level, BEEP_OFF, (BeepType_t)cfg.beep_type, 350U);
+                Actuators_TriggerPreview((VibLevel_t)cfg.vib_level, BEEP_OFF, 350U);
                 ui_full_dirty = true;
             } else if (ev_k2 == BTN_EV_SHORT) {
                 cfg.beep_mode = (uint8_t)((cfg.beep_mode + 1U) % 4U);
                 Config_Save(&cfg);
-                Actuators_TriggerPreview(VIB_OFF, (BeepMode_t)cfg.beep_mode, (BeepType_t)cfg.beep_type, 450U);
+                Actuators_TriggerPreview(VIB_OFF, (BeepMode_t)cfg.beep_mode, 450U);
                 ui_full_dirty = true;
             } else if (ev_k2 == BTN_EV_LONG) {
                 ICM_CalibrateZero();
@@ -1038,9 +1033,9 @@ void AlarmApp_ApplyConfig(const AlarmConfig_t *new_cfg, bool preview_actuators)
     cfg = *new_cfg;
     Config_Save(&cfg);
     if (app_state == APP_STATE_RINGING) {
-        Actuators_SetAlarmActive(true, (VibLevel_t)cfg.vib_level, (BeepMode_t)cfg.beep_mode, (BeepType_t)cfg.beep_type);
+        Actuators_SetAlarmActive(true, (VibLevel_t)cfg.vib_level, (BeepMode_t)cfg.beep_mode);
     } else if (preview_actuators) {
-        Actuators_TriggerPreview((VibLevel_t)cfg.vib_level, (BeepMode_t)cfg.beep_mode, (BeepType_t)cfg.beep_type, 350U);
+        Actuators_TriggerPreview((VibLevel_t)cfg.vib_level, (BeepMode_t)cfg.beep_mode, 350U);
     }
     ui_full_dirty = true;
 }

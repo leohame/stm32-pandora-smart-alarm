@@ -23,7 +23,7 @@
 #define LED_B_PORT      GPIOE
 #define LED_B_PIN       GPIO_PIN_9
 
-/* Buzzer (PB2 via NPN S8050 Q4, Active HIGH; also LPTIM1_OUT AF1) */
+/* Buzzer (PB2 via NPN S8050 Q4, Active HIGH) */
 #define BEEP_PORT       GPIOB
 #define BEEP_PIN        GPIO_PIN_2
 
