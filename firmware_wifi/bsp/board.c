@@ -37,7 +37,16 @@ HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority)
 
 uint32_t HAL_GetTick(void)
 {
-    return rt_tick_get() * 1000 / RT_TICK_PER_SECOND;
+    if (rt_thread_self() != RT_NULL && __get_PRIMASK() == 0U) {
+        return rt_tick_get() * 1000U / RT_TICK_PER_SECOND;
+    }
+    static volatile uint32_t pre_tick = 0U;
+    static volatile uint32_t sub = 0U;
+    if (++sub >= 400U) {
+        sub = 0U;
+        pre_tick++;
+    }
+    return pre_tick;
 }
 
 void HAL_SuspendTick(void)
